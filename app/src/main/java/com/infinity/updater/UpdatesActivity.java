@@ -30,12 +30,12 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.PowerManager;
 import android.os.SystemProperties;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.Animation;
 import android.view.animation.LinearInterpolator;
@@ -662,7 +662,13 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
             case VERIFIED:
                 showSnackbar(R.string.snack_download_verified, Snackbar.LENGTH_LONG);
                 break;
+            case INSTALLED:
+                break;
         }
+    }
+
+    public void requestReboot() {
+        getSystemService(PowerManager.class).reboot(null);
     }
 
     @Override
@@ -743,6 +749,8 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
         SwitchCompat meteredNetworkWarning = view.findViewById(
                 R.id.preferences_metered_network_warning);
         SwitchCompat abPerfMode = view.findViewById(R.id.preferences_ab_perf_mode);
+        SwitchCompat keepCurrentAbl = view.findViewById(R.id.preferences_keep_current_abl);
+        View keepCurrentAblRow = view.findViewById(R.id.preferences_keep_current_abl_row);
         View abPerfModeRow = view.findViewById(R.id.preferences_ab_perf_mode_row);
         SwitchCompat updateRecovery = view.findViewById(R.id.preferences_update_recovery);
         View updateRecoveryRow = view.findViewById(R.id.preferences_update_recovery_row);
@@ -753,6 +761,9 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
             } else {
                 abPerfMode.setVisibility(View.GONE);
             }
+            keepCurrentAblRow.setVisibility(View.GONE);
+        } else if (!Utils.isKeepCurrentAblExecPresent()) {
+            keepCurrentAbl.setEnabled(false);
         }
 
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
@@ -761,6 +772,7 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
         meteredNetworkWarning.setChecked(prefs.getBoolean(Constants.PREF_METERED_NETWORK_WARNING,
                 prefs.getBoolean(Constants.PREF_MOBILE_DATA_WARNING, false)));
         abPerfMode.setChecked(prefs.getBoolean(Constants.PREF_AB_PERF_MODE, true));
+        keepCurrentAbl.setChecked(prefs.getBoolean(Constants.PREF_KEEP_CURRENT_ABL, false));
 
         if (getResources().getBoolean(R.bool.config_hideRecoveryUpdate)) {
             // Hide the update feature if explicitly requested.
@@ -809,6 +821,10 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
                             .putBoolean(Constants.PREF_METERED_NETWORK_WARNING,
                                     meteredNetworkWarning.isChecked())
                             .putBoolean(Constants.PREF_AB_PERF_MODE, abPerfMode.isChecked())
+                            .putBoolean(Constants.PREF_KEEP_CURRENT_ABL,
+                                    keepCurrentAbl.isEnabled() && keepCurrentAbl.isChecked())
+                            .putBoolean(Constants.PREF_KEEP_CURRENT_RECOVERY,
+                                    updateRecovery.isEnabled() && updateRecovery.isChecked())
                             .apply();
 
                     if (Utils.isUpdateCheckEnabled(this)) {
@@ -823,9 +839,8 @@ public class UpdatesActivity extends UpdatesListActivity implements UpdateImport
                         mUpdaterService.getUpdaterController().setPerformanceMode(enableABPerfMode);
                     }
                     if (Utils.isRecoveryUpdateExecPresent()) {
-                        boolean enableRecoveryUpdate = updateRecovery.isChecked();
                         SystemProperties.set(Constants.UPDATE_RECOVERY_PROPERTY,
-                                String.valueOf(enableRecoveryUpdate));
+                                String.valueOf(updateRecovery.isChecked()));
                     }
                 })
                 .show();

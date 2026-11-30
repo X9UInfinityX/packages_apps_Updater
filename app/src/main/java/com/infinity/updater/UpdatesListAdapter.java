@@ -23,6 +23,7 @@ import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.os.BatteryManager;
 import android.os.PowerManager;
+import android.text.SpannableString;
 import android.text.format.Formatter;
 import android.text.method.LinkMovementMethod;
 import android.util.Log;
@@ -574,8 +575,7 @@ public class UpdatesListAdapter extends RecyclerView.Adapter<UpdatesListAdapter.
                 applyButtonColors(button, R.color.blue_primary, R.color.on_blue_primary);
                 button.setEnabled(enabled);
                 clickListener = enabled ? view -> {
-                    PowerManager pm = mActivity.getSystemService(PowerManager.class);
-                    pm.reboot(null);
+                    mActivity.requestReboot();
                 } : null;
             }
             break;
